@@ -175,6 +175,8 @@
   /* the map images sit on top of the lines and multiply with them, like a highlighter on paper,
      so street names stay readable over a line */
   .tiles{position:absolute;inset:0;pointer-events:none;opacity:.72;mix-blend-mode:multiply}
+  /* walking: the map images in gray, so the only colors on the map are the layers' */
+  body[data-mode="walk"] .tiles{filter:grayscale(1)}
   .blk{fill:none;stroke:var(--map-line);stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke}
   .hit{fill:none;stroke:transparent;stroke-width:16;stroke-linecap:round;cursor:pointer;vector-effect:non-scaling-stroke}
   body[data-mode="walk"] .blk{stroke:var(--walk-line)}
@@ -655,7 +657,7 @@
   <div class="note end">
     <p><b>Not 100% accurate.</b> Built automatically from the city's open data, which can be late or miss temporary changes like construction or event signs. Always read the posted signs. The explanations are this page's own reading of the data, and we reserve the right to explain it as we see fit.</p>
     <p><b>Not a guide to parking illegally, and not a promise of safety.</b> This page shows the city's posted rules, the tickets it has written, the crashes it has recorded and the reports its police have taken. Past tickets, crashes and reports don't predict the next one.</p>
-    <p><b>What the page loads.</b> The map images come from OpenStreetMap and the block data from this site, which GitHub hosts, one small area at a time, so both can tell roughly which part of the city you're looking at. On the driving side, the page also loads the whole city's list of street closures and temporary no-parking signs from data.sf.gov, the city's open data site; it asks for all of them at once, so that request doesn't say where you're looking. If you use your location, it moves the map and, on the walking side, sets the spot the card counts around; the exact spot isn't sent anywhere or put in the page's link.</p>
+    <p><b>What the page loads.</b> The map images come from OpenStreetMap and the block data from this site, which GitHub hosts, one small area at a time, so both can tell roughly which part of the city you're looking at. On the driving side, the page also loads the whole city's list of street closures and temporary no-parking signs from data.sf.gov, the city's open data site; it asks for all of them at once, so that request doesn't say where you're looking. If you use your location, it moves the map and, on the walking side, sets the spot the card counts around; the exact spot isn't sent anywhere or put in the page's link. On a phone, the walking side also uses the phone's compass to point an arrow the way you're facing; that isn't sent anywhere either.</p>
   </div>
 </main>
 <div id="tip" hidden></div>
@@ -743,7 +745,7 @@ const [LX0,LY1]=toXY(SF[1],SF[0]), [LX1,LY0]=toXY(SF[3],SF[2]);
 const BOX_M=800, SHOW_M=3000;                  // a found block or place shows about 800 m; blocks load once the view is under 3 km
 const TILE_URL=(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 
-let META=null, STREETS=null, HOODS=null, fix=null;
+let META=null, STREETS=null, HOODS=null, fix=null, facing=null;   // fix: your location; facing: the way you're facing, in degrees from north
 const cells=new Map();   // cell key -> promise while loading, then [block records]
 
 /* ============ the map, as on LA Street Rules ============ */
@@ -878,7 +880,7 @@ function loadCell(key){
       h.addEventListener('pointerleave',hideTip); });
     cell.c.forEach(c=>{ c.x=c.p[0]+ox; c.y=c.p[1]+oy; });
     // car break-ins don't change with the time of day picked for walking, so they're drawn once
-    dots(gCars,cell.c.map(c=>[c.x,c.y,carCount(c)]),'var(--cars)','round');
+    dots(gCars,cell.c.map(c=>[c.x,c.y,carCount(c)]),'var(--cars)','round',SIZE.cars);
     drawWalk(cell);
     cells.set(key,cell); paintCell(cell); return cell;
   }).catch(()=>{ cells.delete(key); msg('Couldn\'t load the blocks for this part of the map. Check the connection and move the map to try again.'); return EMPTY; });
@@ -888,18 +890,22 @@ const loadedCells=()=>[...cells.values()].filter(c=>c&&c.b&&c!==EMPTY);
 // a count of police reports at a corner for some kinds, at the time of day picked for walking (k: daylight, after dark, per kind)
 const carCount=c=>{ const k=META.police.cars??6; return c.k[2*k]+c.k[2*k+1]; };   // car break-ins at a corner, any time of day
 const kcount=(c,kinds)=>kinds.reduce((s,k)=>s+(walkWhen!=='dark'?c.k[2*k]:0)+(walkWhen!=='day'?c.k[2*k+1]:0),0);
-// dots that stay the same size on screen at any zoom: a zero-length stroke with a round (or square) cap, one path per size;
-// the size grows with the square root of the count
-function dots(g, list, color, cap, hole=0){
-  const by={}; list.forEach(([x,y,n])=>{ if(!n) return; const d=Math.round(Math.min(30,5+3.2*Math.sqrt(n)))-hole; by[d]=(by[d]||'')+`M${x},${y}h0`; });
-  Object.entries(by).sort((a,b)=>b[0]-a[0]).forEach(([d,path])=>S('path',{d:path,class:'dot',style:`stroke:${color};stroke-width:${d};stroke-linecap:${cap}`},g)); }
+// dots that stay the same size on screen at any zoom: a zero-length stroke with a round (or square) cap, one path per size.
+// The size grows with the square root of the count, from its smallest up to 32 px at top (near the most at any one corner
+// in two years), so the busiest corners still differ from each other; and the more there are, the stronger the color, so
+// they stand out. Car break-ins stay about the size they were; calls' rings start bigger, to keep a hole
+const SIZE={cars:[61,5], people:[200,5], drugs:[400,5], calls:[600,9]};
+function dots(g, list, color, cap, [top, lo], hole=0){
+  const by={}; list.forEach(([x,y,n])=>{ if(!n) return; const d=Math.round(lo+(32-lo)*Math.sqrt(Math.min(n,top)/top)); by[d]=(by[d]||'')+`M${x},${y}h0`; });
+  Object.entries(by).sort((a,b)=>b[0]-a[0]).forEach(([d,path])=>S('path',{d:path,class:'dot',
+    style:`stroke:color-mix(in oklab,${color} ${Math.round(55+45*(d-lo)/(32-lo))}%,var(--map-bg));stroke-width:${d-hole};stroke-linecap:${cap}`},g)); }
 // violence and robbery (discs) and drug offenses (squares), for the time of day picked
 // calls to police: rings (a disc with the map showing through its middle), under the other dots
 const qcount=c=>c.q?c.q.reduce((s,v,i)=>s+((i%2?walkWhen!=='day':walkWhen!=='dark')?v:0),0):0;
 function drawWalk(cell){
-  const qs=cell.c.map(c=>[c.x,c.y,qcount(c)]); dots(gCalls,qs,'var(--calls)','round'); dots(gCalls,qs,'var(--map-bg)','round',5);
-  dots(gPeople,cell.c.map(c=>[c.x,c.y,kcount(c,META.police.people)]),'var(--people)','round');
-  dots(gDrugs,cell.c.map(c=>[c.x,c.y,kcount(c,META.police.drugs)]),'var(--drugs)','square');
+  const qs=cell.c.map(c=>[c.x,c.y,qcount(c)]); dots(gCalls,qs,'var(--calls)','round',SIZE.calls); dots(gCalls,qs,'var(--map-bg)','round',SIZE.calls,5);
+  dots(gPeople,cell.c.map(c=>[c.x,c.y,kcount(c,META.police.people)]),'var(--people)','round',SIZE.people);
+  dots(gDrugs,cell.c.map(c=>[c.x,c.y,kcount(c,META.police.drugs)]),'var(--drugs)','square',SIZE.drugs);
 }
 function redrawWalk(){ gPeople.innerHTML=gDrugs.innerHTML=gCalls.innerHTML=''; loadedCells().forEach(drawWalk); }
 // each layer shows in its own mode, when its chip is on
@@ -1642,10 +1648,17 @@ function placeCams(){ const u=vb.w/(wrap.clientWidth||600), deg=-rot*180/Math.PI
   camEls.forEach(([g,x,y])=>g.setAttribute('transform',`translate(${x} ${y}) rotate(${deg}) scale(${u})`));
   // the picked block's side letters, 20 px out from its middle, clear of its dark band
   sideTags.forEach(([g,x,y,nx,ny])=>g.setAttribute('transform',`translate(${x+nx*20*u} ${y+ny*20*u}) rotate(${deg}) scale(${u})`)); }
-// your location: red, so it doesn't get lost among the blue block lines
-function drawYou(){ gYou.innerHTML=''; if(!fix) return; const u=vb.w/(wrap.clientWidth||600);
+// your location: red, so it doesn't get lost among the blue block lines. Once a phone's compass gives the way you're
+// facing (see "which way you're facing" below), the dot becomes an arrow pointing that way
+let youArrow=null;
+function drawYou(){ gYou.innerHTML=''; youArrow=null; if(!fix) return; const u=vb.w/(wrap.clientWidth||600);
   S('circle',{cx:fix[0],cy:fix[1],r:16*u,fill:'var(--map-you)','fill-opacity':.18,stroke:'var(--map-you)','stroke-opacity':.45,'stroke-width':1,'vector-effect':'non-scaling-stroke'},gYou);
-  S('circle',{cx:fix[0],cy:fix[1],r:7*u,fill:'var(--map-you)',stroke:'#fff','stroke-width':3,'vector-effect':'non-scaling-stroke'},gYou); }
+  if(facing===null) S('circle',{cx:fix[0],cy:fix[1],r:7*u,fill:'var(--map-you)',stroke:'#fff','stroke-width':3,'vector-effect':'non-scaling-stroke'},gYou);
+  else{ youArrow=S('path',{d:ARROW,fill:'var(--map-you)',stroke:'#fff','stroke-width':5,'paint-order':'stroke','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},gYou); turnYou(); } }
+// the arrow, in screen pixels around your location, drawn pointing north; it's turned the way you're facing, and with
+// the map when the map turns
+const ARROW='M0,-11L8.5,10L0,5L-8.5,10Z';
+const turnYou=()=>{ if(youArrow) youArrow.setAttribute('transform',`translate(${fix[0]} ${fix[1]}) rotate(${facing}) scale(${vb.w/(wrap.clientWidth||600)})`); };
 // after a search on a phone, bring the map into view if it's off screen
 function showMap(){ if(!stacked()) return; const r=wrap.getBoundingClientRect();
   if(r.top<0||r.bottom>innerHeight) wrap.scrollIntoView({block:r.height>innerHeight?'start':'nearest',behavior:still()?'auto':'smooth'}); }
@@ -1788,6 +1801,7 @@ $('#locBtn').addEventListener('click',()=>{
   const btn=$('#locBtn');
   if(!navigator.geolocation||!window.isSecureContext){ msg('This browser can\'t share a location with the page. Search for your street instead.'); return; }
   btn.disabled=true; msg(`Finding your location… ${mode()==='walk'?'The card will count what\'s around it, in your browser.':'It only centers the map.'} The page doesn't send or save your location.`); $('#cands').innerHTML=''; q.value=''; clearStreet();
+  if(mode()==='walk'&&matchMedia('(pointer:coarse)').matches) startFacing();   // on a phone; an iPhone only asks for the compass straight after a tap
   navigator.geolocation.getCurrentPosition(pos=>{
     btn.disabled=false; const {latitude:lat, longitude:lon}=pos.coords;
     if(lat<SF[1]||lat>SF[3]||lon<SF[0]||lon>SF[2]){ fix=null; drawYou(); legend();
@@ -1804,6 +1818,33 @@ $('#locBtn').addEventListener('click',()=>{
       :err.code===3?'Finding your location took too long. Try again, or search for your street.':'Couldn\'t get your location. Try again, or search for your street.');
     if(err.code===1) q.focus(); }, {enableHighAccuracy:false, timeout:15000, maximumAge:60000});
 });
+
+/* ============ which way you're facing: a phone's compass, read in the browser to turn the arrow on your location ============ */
+// An iPhone gives the compass heading of the top of the phone, once it's allowed to. Android gives how the phone is turned
+// from north (alpha, then beta and gamma for its tilt), worked out here into where the top of the screen points, or the
+// back of the phone as it's held more upright. Both go by magnetic north, about 13° east of true north in San Francisco.
+let faceAsked=false, faceV=null, faceRaf=0;
+function startFacing(){ if(faceAsked||!window.DeviceOrientationEvent) return; faceAsked=true;
+  const on=()=>{ addEventListener('deviceorientationabsolute',onFace); addEventListener('deviceorientation',onFace); };
+  if(typeof DeviceOrientationEvent.requestPermission==='function') DeviceOrientationEvent.requestPermission().then(r=>{ if(r==='granted') on(); else faceAsked=false; },()=>{ faceAsked=false; });
+  else on(); }
+// t: how far the screen is turned sideways, counterclockwise. window.orientation first, as iPhones count
+// screen.orientation's angle the other way round from Android
+function onFace(e){ const r=Math.PI/180, t=(window.orientation??(screen.orientation&&screen.orientation.angle)??0)*r;
+  let h;
+  if(typeof e.webkitCompassHeading==='number'&&e.webkitCompassHeading>=0) h=e.webkitCompassHeading*r+t;
+  else if(e.absolute&&e.alpha!==null&&e.beta!==null&&e.gamma!==null){
+    const cA=Math.cos(e.alpha*r), sA=Math.sin(e.alpha*r), cB=Math.cos(e.beta*r), sB=Math.sin(e.beta*r), cG=Math.cos(e.gamma*r), sG=Math.sin(e.gamma*r), sT=Math.sin(t), cT=Math.cos(t);
+    // east and north of the top of the screen (u) and of the back of the phone (k); each counts as much as it lies flat
+    const ue=sT*(cA*cG-sA*sB*sG)-cT*sA*cB, un=sT*(sA*cG+cA*sB*sG)+cT*cA*cB, ke=-cA*sG-sA*sB*cG, kn=cA*sB*cG-sA*sG, wu=Math.hypot(ue,un), wk=Math.hypot(ke,kn);
+    if(!wu&&!wk) return;
+    h=Math.atan2(ue*wu+ke*wk,un*wu+kn*wk); }
+  else return;
+  h+=13*r;
+  // smoothed, so the arrow doesn't shake, and drawn once a frame at most
+  const x=Math.sin(h), y=Math.cos(h); faceV=faceV?[faceV[0]+(x-faceV[0])*.25,faceV[1]+(y-faceV[1])*.25]:[x,y];
+  if(!faceRaf) faceRaf=requestAnimationFrame(()=>{ faceRaf=0; const first=facing===null; facing=(Math.atan2(faceV[0],faceV[1])/r+360)%360;
+    if(first){ drawYou(); legend(); } else turnYou(); }); }
 
 /* ============ the walking summary: the city as a whole (META.summary, from analyze_sf.py) ============ */
 let placeSort=0, placeAll=false;
@@ -1939,7 +1980,8 @@ let legendKey='';
 const SPEED_SW='<svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" fill="#fff" stroke="var(--sign-red)" stroke-width="3"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" font-family="Barlow Condensed, Barlow, sans-serif" fill="#111">25</text></svg>';
 const RED_SW='<svg width="11" height="20" viewBox="-7.5 -13 15 26" aria-hidden="true"><rect x="-6.5" y="-12" width="13" height="24" rx="3.5" fill="#1f1f1d"/><circle cy="-6" r="2.8" fill="#e0322b"/><circle r="2.8" fill="#55554f"/><circle cy="6" r="2.8" fill="#55554f"/></svg>';
 const GAR_SW='<svg width="18" height="18" viewBox="-10 -10 20 20" aria-hidden="true"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="var(--garage)"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" font-family="Barlow Condensed, Barlow, sans-serif" fill="#fff">P</text></svg>';
-function legend(){ const near=vb.w*PX_M<=SHOW_M, m=mode(), key=[near,!!selected,!!spot,!!fix,!!HOODS,!!META,m,M(),Object.values(layers),driveWhen,stay,$('#whenPick').value,tempState].join();
+const YOU_SW='<svg width="14" height="17" viewBox="-11 -14 22 27" aria-hidden="true"><path d="M0,-11L8.5,10L0,5L-8.5,10Z" fill="var(--map-you)" stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round"/></svg>';
+function legend(){ const near=vb.w*PX_M<=SHOW_M, m=mode(), key=[near,!!selected,!!spot,!!fix,facing!==null,!!HOODS,!!META,m,M(),Object.values(layers),driveWhen,stay,$('#whenPick').value,tempState].join();
   if(key===legendKey) return; legendKey=key; const lg=$('#legend'); lg.innerHTML='';
   const item=(css,txt,svg)=>{ const li=H('li',{},lg), sw=H('span',{className:'sw'},li); if(svg){ sw.style.cssText='width:auto;height:auto;border-radius:0'; sw.innerHTML=svg; } else sw.style.cssText=css; li.append(txt); return li; };
   // the map stays light in dark mode, so its swatches sit on a bit of the map's background
@@ -1966,7 +2008,8 @@ function legend(){ const near=vb.w*PX_M<=SHOW_M, m=mode(), key=[near,!!selected,
   if(m==='drive'&&META){ if(layers.cams){ item('','Speed camera (speed limit)',SPEED_SW); item('','Red-light camera',RED_SW); }
     if(near&&layers.cars){ item(disc('var(--cars)'),'Car break-ins'); more(); } }
   if(HOODS&&!near&&!(m==='walk'&&META)) item(`width:16px;height:12px;border-radius:2px;border:1.5px solid ${edge};background:color-mix(in oklab,var(--map-line) 20%,var(--map-bg))`,'Neighborhood');
-  if(fix) item('width:14px;height:14px;border-radius:50%;background:var(--map-you);border:2.5px solid #fff;box-shadow:0 0 0 3px color-mix(in oklab,var(--map-you) 25%,transparent)','Your location'); }
+  if(fix&&facing!==null) item('','Your location',YOU_SW);
+  else if(fix) item('width:14px;height:14px;border-radius:50%;background:var(--map-you);border:2.5px solid #fff;box-shadow:0 0 0 3px color-mix(in oklab,var(--map-you) 25%,transparent)','Your location'); }
 
 /* ============ start ============ */
 fitSF();

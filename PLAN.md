@@ -154,6 +154,15 @@ what's within 200 m of it: police reports, calls to police and people walking hi
 - Walk: High Injury Network · violence and robbery (on) · drug offenses · calls to police (off until tapped, so busy
   areas don't pile up marks; 2026-09-27), with neighborhoods shaded while the whole city shows, and the card's circle on
   top. On a phone the map's hint is just "Pick a neighborhood".
+- The walking map is quieter (Citina, 2026-11-05): its map images are gray, so the only colors are the layers'. A
+  corner's dot grows with the square root of its count up to 32 px at a top set per layer (violence and robbery 200,
+  drug offenses 400, calls 600, near the most at any one corner in two years; car break-ins 61, about their old size),
+  and the more there are, the stronger its color. Before, every corner from 61 reports up was the same 30 px dot, so
+  busy areas looked alike. Calls' rings start at 9 px to keep their hole.
+- Which way you're facing (2026-11-05): on a phone, "Near me" on the walking side also turns on the compass (an iPhone
+  asks once, for "Motion & Orientation"), and the red dot becomes an arrow the way the top of the phone points, or its
+  back when it's held upright. Phones go by magnetic north, so the page adds 13° for SF; the arrow turns with the map.
+  It stays where the location was found; tapping "Near me" again moves it. Not yet tried on a real phone.
 
 **Wording rules** (Citina)
 
@@ -166,7 +175,8 @@ what's within 200 m of it: police reports, calls to police and people walking hi
   paragraph; "not a guide to parking illegally" and what the page loads are behind "More" (2026-09-27).
 - Privacy lines promise only what the page does. "Show blocks near me" only centers the map; "Show what's around me"
   also puts the circle there, in the browser, kept out of the link. The driving side loads the whole city's closures
-  and temporary signs from data.sf.gov, never just the area in view.
+  and temporary signs from data.sf.gov, never just the area in view. The phone's compass only turns the arrow on your
+  location; nothing from it is sent.
 - A term the reader meets is explained where it's used, or linked with a "?" to where it is.
 - No text that means nothing to readers: no dataset IDs, CNN numbers, ticket codes or internal codes on the page.
   Datasets named in the method are linked.
