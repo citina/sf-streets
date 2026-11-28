@@ -3,6 +3,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SF Streets</title>
 <!-- Hand-written page (no build step). Both sides are built from analyze_sf.py's data; see PLAN.md for what fills each part and what's still to come. -->
+<!-- Home Screen: the app name, icon and "Add to Home Screen" button (home.js) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/sf-192.png">
+<link rel="apple-touch-icon" href="icons/sf-180.png">
+<meta name="apple-mobile-web-app-title" content="SF Streets">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0d">
+<script src="home.js" data-app="SF Streets" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
