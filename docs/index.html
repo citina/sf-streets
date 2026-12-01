@@ -11,7 +11,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2ef">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0d">
 <script src="home.js" data-app="SF Streets" defer></script>
-<!-- Visit counts: GoatCounter, no cookies; the note at the end of the page says so. It comes after home.js, which sets what it records. -->
+<!-- Visit counts: GoatCounter, no cookies. It comes after home.js, which sets what it records. -->
 <script data-goatcounter="https://citina.goatcounter.com/count" defer src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,11 +78,35 @@
   .mast a{color:inherit}
   .mast .site{white-space:nowrap}
   .mast .here{color:var(--ink)}
+  .mast .msites{display:none}
   .mast .upd:empty+.dot{display:none}   /* no date until the data loads */
   h1{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif;font-weight:700;font-size:clamp(44px,8vw,66px);
      line-height:.92;margin:20px 0 12px;text-wrap:balance}
   .lede{font-size:18.5px;line-height:1.5;color:var(--ink-2);max-width:var(--measure);margin:0}
   .intro{margin:0 0 22px}
+  .howto{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px;margin:18px 0 0;font-size:16px;line-height:1.4;color:var(--ink-2)}
+  .howto-lab{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+  .howto ol{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding:0;list-style:none;counter-reset:step}
+  .howto li{counter-increment:step;position:relative;padding-left:28px}
+  .howto li::before{content:counter(step);position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--plane);
+    font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;line-height:20px;text-align:center}
+  .howto b{color:var(--ink);font-weight:600}
+  @media (max-width:700px){ .howto{flex-direction:column;gap:8px} .howto ol{flex-direction:column;gap:6px} }
+  /* the sections under the map, the summary and the method, are closed rows: the eyebrow and headline, opened with a tap */
+  section.secfold{margin-top:0;padding-top:0}
+  #explain{margin-top:56px}
+  section.secfold + section:not(.secfold){margin-top:56px}
+  .secfold>details>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;align-items:center;padding:22px 0}
+  .secfold>details>summary::-webkit-details-marker{display:none}
+  .secfold>details>summary>*{grid-column:1}
+  .secfold>details>summary h2{margin:8px 0 0}
+  .secfold>details>summary h2:empty{display:none}
+  .secfold>details>summary::after{content:"+";grid-column:2;grid-row:1/span 2;color:var(--ink-2);font-size:28px;line-height:1}
+  .secfold>details[open]>summary::after{content:"−"}
+  .secfold>details[open]>summary{padding-bottom:14px}
+  .secfold>details[open]{padding-bottom:28px}
+  @media (max-width:560px){ .secfold>details>summary h2{font-size:26px} .secfold>details>summary{padding:18px 0} }
+  .secfold .aside{margin:4px 0 22px}
   h2{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif;font-weight:700;font-size:34px;line-height:1.02;margin:8px 0 14px;text-wrap:balance}
   p{max-width:var(--measure);margin:0 0 14px}
   .code{display:inline-flex;gap:10px;align-items:center;font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -97,8 +121,9 @@
   .note.end{margin-top:40px;max-width:none}
   /* about this page, with the sister sites */
   .about{margin:12px 0 0;font-size:16px;line-height:1.5;color:var(--ink-2)}
-  .sibs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0 0}
-  @media (max-width:640px){ .sibs{grid-template-columns:minmax(0,1fr)} }
+  .sibs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0 0}
+  @media (max-width:1100px){ .sibs{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:620px){ .sibs{grid-template-columns:minmax(0,1fr)} }
   .sib{display:block;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;color:inherit;text-decoration:none}
   .sib:hover{border-color:var(--ink-3)}
   .sib-name{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif;font-weight:700;font-size:26px;line-height:1.05;color:var(--ink)}
@@ -149,11 +174,17 @@
   @media (max-width:560px){
     main{padding-top:16px}
     h1{margin:14px 0 8px}
-    /* "About" stays top right, and the date gets its own line under the site names */
-    .mast{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+    /* the site names become one "More sites" link to their cards at the end (this page's name is the title right
+       below), and the date and "About" share the top line */
+    .mast .other,.mast .here{display:none} .mast .msites{display:inline}
+    .mast{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:12px;align-items:start}
     .mast .end{display:contents}
-    .mast .end a{grid-area:1/2}
-    .mast .upd{grid-area:2/1}
+    .mast .end a{grid-area:1/3}
+    /* the date sits left of "About" on the top line; "Add to Home Screen" (home.js puts it in a row with the date)
+       gets the line below to itself, on the right */
+    .mast .upd{grid-area:1/2}
+    nav.mast .hs-row{display:contents}
+    nav.mast .hs-row .hs-btn{grid-area:2/1/3/4;justify-self:end;margin:4px 0 0}
     .mast .upd:empty,.mast .dot{display:none}
     .locbtn{padding:0 10px;gap:6px}
     .findbar{column-gap:8px}
@@ -165,6 +196,8 @@
     .chips.layers>*{flex:none}
     .chips.layers::after{content:"";flex:0 0 6px}
   }
+  /* the smallest phones (320px): tighter letters, so "More sites", the date and "About" still fit on one line */
+  @media (max-width:360px){ .mast{letter-spacing:.06em;column-gap:10px} }
   .loc-note{font-size:14px;color:var(--ink-2);margin:8px 0 0}
   .searchbox{position:relative;flex:1 1 260px;max-width:420px}
   .searchbox>svg{position:absolute;left:11px;top:12px;width:16px;height:16px;color:var(--ink-2);pointer-events:none}
@@ -208,7 +241,7 @@
   .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
   .zoom button{width:34px;height:34px;border-radius:8px;border:1px solid var(--edge);background:#fcfcfb;color:#14140f;
                font:600 18px/1 "Barlow",sans-serif;cursor:pointer}
-  .zoom button.fit{font-size:12px;font-family:"IBM Plex Mono",monospace}
+  .zoom button.fit{display:grid;place-items:center} .zoom button.fit svg{width:16px;height:16px}
   .zoom button.north svg{width:20px;height:20px;margin:0 auto}   /* its needle turns with the map */
   .maptag{position:absolute;bottom:6px;font-size:12px;padding:1px 6px;border-radius:4px;color:#56554f;background:rgba(252,252,251,.88)}
   .maptag a{color:inherit}
@@ -412,12 +445,17 @@
 
 <body data-mode="drive">
 <main>
-  <nav class="mast" aria-label="Sister sites"><span><a class="site" href="https://citina.github.io/la-streets/streets/">LA Street Parking</a> · <span class="site here" aria-current="page">SF Streets</span></span><span class="end"><span class="upd" id="upd"></span><span class="dot"> · </span><a href="#about">About</a></span></nav>
+  <nav class="mast" aria-label="Sister sites"><span><span class="other"><a class="site" href="https://citina.github.io/curb-log/">Curb Log</a> · <a class="site" href="https://citina.github.io/la-streets/">USC Street Parking</a> · <a class="site" href="https://citina.github.io/la-streets/streets/">LA Street Parking</a> · </span><span class="site here" aria-current="page">SF Streets</span><span class="other"> · <a class="site" href="https://citina.github.io/la-walking/">LA Walking</a></span><span class="msites"><a class="site" href="#sibs" id="moreSites">More sites ↓</a></span></span><span class="end"><span class="upd" id="upd"></span><span class="dot"> · </span><a href="#about">About</a></span></nav>
 
   <div class="intro">
     <h1>SF Streets</h1>
-    <p class="lede" data-for="drive">Find a block in San Francisco to see if you can park there, now or later, and what gets ticketed. <a href="#explain" id="sumLinkD" hidden>See the citywide summary</a></p>
-    <p class="lede" data-for="walk">Pick a spot in San Francisco to see how often people walking nearby were hit by cars, and what gets reported to police there. <a href="#explain" id="sumLink" hidden>See the citywide summary</a></p>
+    <div class="howto"><span class="howto-lab">How to use</span>
+      <ol>
+        <li>Enter an address, use <b>Near me</b>, or pick a neighborhood on the map</li>
+        <li><span data-for="drive">Tap a block</span><span data-for="walk">Tap a spot</span></li>
+        <li><span data-for="drive">See if you can park there, now or later, and what gets ticketed</span><span data-for="walk">See how often people walking nearby were hit by cars, and what gets reported to police</span></li>
+      </ol>
+    </div>
   </div>
 
   <div class="modes" role="group" aria-label="How are you getting around?">
@@ -486,7 +524,7 @@
       </div>
 
       <div class="mapwrap" id="mapwrap">
-        <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" class="fit" aria-label="Show all of San Francisco">SF</button><button id="znorth" class="north" aria-label="Turn the map back to north up" title="Turn north back up" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 13.6 10H6.4Z" fill="var(--sign-red)"/><path d="M10 18.5 6.4 10h7.2Z" fill="currentColor" fill-opacity=".4"/></svg></button></div>
+        <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" class="fit" aria-label="Show all of San Francisco" title="Show all of San Francisco"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="znorth" class="north" aria-label="Turn the map back to north up" title="Turn north back up" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 13.6 10H6.4Z" fill="var(--sign-red)"/><path d="M10 18.5 6.4 10h7.2Z" fill="currentColor" fill-opacity=".4"/></svg></button></div>
         <span class="maptag hint" id="hint" hidden>Pick a neighborhood<span class="wide"> to zoom in</span></span>
         <span class="maptag hint" id="hoodTag" hidden></span>
         <span class="maptag r">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · neighborhoods: DataSF</span>
@@ -509,19 +547,18 @@
     </aside>
   </div>
 
+  <section id="explain" class="secfold"><details>
+    <summary><div class="code" data-for="drive"><b>Summary</b> Parking tickets in San Francisco</div><div class="code" data-for="walk"><b>Summary</b> Walking in San Francisco</div>
+    <h2 id="dsumTitle" data-for="drive"></h2><h2 id="sumTitle" data-for="walk"></h2></summary>
   <div class="aside" data-for="drive">
     <b>Street cleaning.</b> SF posts each block side's cleaning day, hours and weeks, and publishes the same schedule as open data. This page reads it straight from that list and shows how often each one gets ticketed; for the official answer, check the posted sign or <a href="https://sfpublicworks.org/services/mechanical-street-sweeping-and-street-cleaning-schedule">SF Public Works</a>.
   </div>
   <div class="aside" data-for="walk" id="hin">
     <b>The High Injury Network</b> (the orange-red lines on the map) is the city's list of the streets where the most people were killed or badly hurt in traffic, made for <a href="https://www.visionzerosf.org/about/what-is-vision-zero/">Vision Zero</a>, its goal of ending traffic deaths.<span id="hinShare"></span>
   </div>
-
-  <section id="explain">
     <!-- driving: the city as a whole, filled in from index.json's tickets.city once it loads -->
-    <div class="code" data-for="drive"><b>Summary</b> Parking tickets in San Francisco</div>
     <p class="sum-p" data-for="drive" id="dsumWait">The summary shows once the city's data loads.</p>
     <div data-for="drive" id="dsum" hidden>
-      <h2 id="dsumTitle"></h2>
       <p class="fig-lead" id="dsumLead"></p>
       <div class="stats" id="dsumStats"></div>
 
@@ -543,10 +580,8 @@
     </div>
 
     <!-- walking: the city as a whole, filled in from index.json's summary once it loads -->
-    <div class="code" data-for="walk"><b>Summary</b> Walking in San Francisco</div>
     <p class="sum-p" data-for="walk" id="sumWait">The summary shows once the city's data loads.</p>
     <div data-for="walk" id="sum" hidden>
-      <h2 id="sumTitle"></h2>
       <p class="fig-lead" id="sumLead"></p>
       <div class="stats" id="sumStats"></div>
 
@@ -593,11 +628,11 @@
       </div>
       <p class="note" style="margin-top:20px">These are crashes and police reports, not a count of everyone who walks or of everything that happens. Busy places have more of both partly because more people are there; nothing here is adjusted for foot traffic. Police reports also depend on where police patrol and on who calls.</p>
     </div>
-  </section>
+  </details></section>
 
-  <section id="method">
-    <div class="code"><b>Method</b> How this was measured</div>
-    <h2>How this was measured, and what it can't tell you</h2>
+  <section id="method" class="secfold"><details>
+    <summary><div class="code"><b>Method</b> How this was measured</div>
+    <h2>How this was measured, and what it can't tell you</h2></summary>
     <!-- one row per topic, all closed; rows for the other mode are hidden, and Sources is always last -->
     <div class="method">
       <details><summary>Blocks</summary>
@@ -653,13 +688,15 @@
           <li>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, loaded from openstreetmap.org</li>
         </ul></details>
     </div>
-  </section>
+  </details></section>
 
   <section id="about">
     <div class="code"><b>About</b> This page</div>
     <p class="about">Made by Citina Liang with Claude Code in less than a week. The page updates itself weekly. All sources are from official public data. <a href="https://www.linkedin.com/in/citina/">LinkedIn</a> · <a href="https://github.com/citina/sf-streets">GitHub</a> · <a href="mailto:citina.liang@gmail.com">citina.liang@gmail.com</a></p>
-    <div class="sibs">
+    <div class="sibs" id="sibs">
       <a class="sib" href="https://citina.github.io/la-streets/streets/"><div class="sib-name">LA Street Parking</div><div class="sib-txt">Every block in the City of Los Angeles: its sweeping schedule, its meters, and what gets ticketed there.</div></a>
+      <a class="sib" href="https://citina.github.io/la-walking/"><div class="sib-name">LA Walking</div><div class="sib-txt">Pick a spot in Los Angeles to see what gets reported to police around it, and how often people walking are hit by cars there.</div></a>
+      <a class="sib" href="https://citina.github.io/la-streets/"><div class="sib-name">USC Street Parking</div><div class="sib-txt">The streets around USC in more detail: when sweeping tickets land and how often meter officers come by.</div></a>
       <a class="sib" href="https://citina.github.io/curb-log/"><div class="sib-name">Curb Log</div><div class="sib-txt">Available parking right now on Vermont Ave by W 36th St, and how it usually changes on weekdays, from LADOT's parking sensors.</div></a>
     </div>
   </section>
@@ -667,7 +704,7 @@
   <div class="note end">
     <p><b>Not 100% accurate.</b> Built automatically from the city's open data, which can be late or miss temporary changes like construction or event signs. Always read the posted signs. The explanations are this page's own reading of the data, and we reserve the right to explain it as we see fit.</p>
     <p><b>Not a guide to parking illegally, and not a promise of safety.</b> This page shows the city's posted rules, the tickets it has written, the crashes it has recorded and the reports its police have taken. Past tickets, crashes and reports don't predict the next one.</p>
-    <p><b>What the page loads.</b> The map images come from OpenStreetMap and the block data from this site, which GitHub hosts, one small area at a time, so both can tell roughly which part of the city you're looking at. On the driving side, the page also loads the whole city's list of street closures and temporary no-parking signs from data.sf.gov, the city's open data site; it asks for all of them at once, so that request doesn't say where you're looking. If you use your location, it moves the map and, on the walking side, sets the spot the card counts around; the exact spot isn't sent anywhere or put in the page's link. On a phone, the walking side also uses the phone's compass to point an arrow the way you're facing; that isn't sent anywhere either. To count visits, the page tells GoatCounter which page you opened, the site that linked here (or that you opened it from your Home Screen), your screen size and any tap on “Add to Home Screen” (on Android, also whether you then installed it). GoatCounter also sees your browser and system and, from your IP address, your country (and state, in the US). It uses no cookies, and it doesn't save your IP address with the counts, though it holds it for 8 hours after your visit to tell repeat visits apart.</p>
+    <p><b>What the page loads.</b> The map images come from OpenStreetMap and the block data from this site, which GitHub hosts, one small area at a time, so both can tell roughly which part of the city you're looking at. On the driving side, the page also loads the whole city's list of street closures and temporary no-parking signs from data.sf.gov, the city's open data site; it asks for all of them at once, so that request doesn't say where you're looking. If you use your location, it moves the map and, on the walking side, sets the spot the card counts around; the exact spot isn't sent anywhere or put in the page's link. On a phone, the walking side also uses the phone's compass to point an arrow the way you're facing; that isn't sent anywhere either.</p>
   </div>
 </main>
 <div id="tip" hidden></div>
@@ -853,6 +890,12 @@ svg.addEventListener('click',e=>{ if(dragged||mode()!=='walk'||!META||vb.w*PX_M>
 $('#zin').onclick=()=>zoomAt(0.6,vb.x+vb.w/2,vb.y+vb.h/2);
 $('#zout').onclick=()=>zoomAt(1/0.6,vb.x+vb.w/2,vb.y+vb.h/2);
 $('#zfit').onclick=fitSF;
+// "More sites" (phones) goes to the sister-site cards, and keeps the block or spot in the page's link
+$('#moreSites').onclick=e=>{ e.preventDefault(); $('#sibs').scrollIntoView({behavior:still()?'auto':'smooth'}); };
+// a link to a folded section, or to something inside one, opens it first
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a||a.id==='moreSites') return;
+  const t=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))), f=t&&t.closest('.secfold');
+  if(f) f.querySelector(':scope>details').open=true; });
 north.onclick=()=>{ const from=rot, t0=performance.now(), now=still();
   const step=t=>{ const k=now?1:Math.min(1,(t-t0)/300); rot=k<1?from*(1-k)*(1-k):0; setVB(); if(k<1) requestAnimationFrame(step); };
   requestAnimationFrame(step); };
@@ -1937,7 +1980,7 @@ function buildSummary(){
   $('#sumYears').innerHTML=`<b>Over the years.</b> ${yearTxt(Y.hit,(v,y)=>`${v} people walking were hit in ${y}`)}; ${hk[2]} were killed. `
     +`${yearTxt(Y.people,(v,y)=>`Police took ${v} reports of violence and robbery in ${y}`)}. `
     +`${yearTxt(Y.drugs,(v,y)=>`Reports of drug offenses numbered ${v} in ${y}`)}. Nearly every drug report ends in a citation or arrest, so that count follows how much police enforce as much as how much drugs are used.`;
-  $('#sum').hidden=false; $('#sumWait').hidden=true; $('#sumLink').hidden=false;
+  $('#sum').hidden=false; $('#sumWait').hidden=true;
 }
 /* ============ the driving summary: parking tickets across the city (META.tickets.city, from analyze_sf.py) ============ */
 function buildDriveSummary(){
@@ -1965,7 +2008,7 @@ function buildDriveSummary(){
     H('span',{className:'v',textContent:num(v)},li);
     b.onclick=()=>{ const ci=META.cells.indexOf(key); if(ci<0) return; clearStreet(); $('#cands').innerHTML=''; q.value=''; pickHood(-1); msg('');
       goBlock([id,null,ci]); toMapView(); }; });
-  $('#dsum').hidden=false; $('#dsumWait').hidden=true; $('#sumLinkD').hidden=false;
+  $('#dsum').hidden=false; $('#dsumWait').hidden=true;
 }
 // the places table, sorted by the column picked; the first 10 (6 on a phone) until "Show all"
 const PCOL=[[3,7],[5,8],[6,9]];   // [count, rank] in a place: [name, x, y, hit, badly hurt, people, drugs, rank hit, rank people, rank drugs]
