@@ -1,5 +1,5 @@
 /* "Add to Home Screen": a button in the masthead on phones and tablets. The same file is copied into each sister
-   site (la-streets: USC Street Parking, LA Street Rules and its neighborhood pages; sf-streets; curb-log; la-walking),
+   site (la-streets: USC Street Parking, LA Street Parking and its neighborhood pages; sf-streets; curb-log; la-walking),
    so keep the copies alike. Each page's <link rel="manifest"> names its app, and the <script> tag's data-app is the
    name the steps use.
    - Android (Chrome, Edge, Samsung Internet): the browser installs the page itself when the button asks it to.
