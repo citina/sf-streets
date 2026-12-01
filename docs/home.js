@@ -12,6 +12,14 @@
   // Safari's web apps report display-mode "fullscreen" for a "standalone" manifest (WebKit bug 264218), so check them all
   const fromHome = () => navigator.standalone === true
     || matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+  // Visit counts: GoatCounter's count.js, whose <script> tag comes right after this file's (both deferred, so this runs
+  // first) reads these. One page, one row: no "index.html" (the USC app opens /la-streets/index.html) and no ?query.
+  // Visits that open from the Home Screen list "home-screen-app" as where they came from (no spaces: GoatCounter's
+  // server would store them as %20).
+  const gc = window.goatcounter = window.goatcounter || {};
+  gc.path = p => p.replace(/[?#].*/, '').replace(/\/index\.html$/, '/');
+  if (fromHome()) gc.referrer = () => 'home-screen-app';
+  const countTap = (path, title) => { try { gc.count?.({ event: true, path, title }); } catch {} };   // if count.js loaded
   if (fromHome()) {
     // Opened from the Home Screen, the page can come back from memory days later still showing that day's "Today"
     // line and data. Load it again when it comes back on another day or after 3 hours (the #block link stays), but
@@ -43,8 +51,12 @@
     || (ios ? !/Safari\//.test(ua) : /; wv\)/.test(ua));
   const browser = inApp ? 'inapp' : !ios ? 'android' : /CriOS/.test(ua) ? 'chrome' : /FxiOS/.test(ua) ? 'firefox'
     : /EdgiOS/.test(ua) ? 'edge' : /OPiOS|DuckDuckGo|YaBrowser/.test(ua) ? 'other' : 'safari';
-  // Safari 26 (Sept 2025) moved Share into the ••• "More" menu and added "Open as Web App"; Safari 27 renamed that
-  // button "Page Menu" and gave it a new icon. The user agent's iOS version is frozen at 18, but Version/ is right.
+  // Safari 26 (Sept 2025) took Share off the iPhone's toolbar in the default Compact layout (it's in the ••• "More" menu
+  // right of the address bar) and added "Open as Web App". Safari 27 swapped ••• for a Tabs button: Share is first in
+  // the menu that touching and holding the address bar opens (as Citina found on a real iPhone, Nov 2026) and in the
+  // "Page Menu" left of it. No report shows Share when holding the bar on 26. The Bottom and Top layouts, and landscape
+  // (Share at the top), keep a Share button; a page can't tell which layout is on.
+  // The user agent's iOS version is frozen at 18, but Version/ is right.
   const safariV = browser === 'safari' ? +(ua.match(/Version\/(\d+)/) || [])[1] || 0 : 0;
 
   // Android: hold the browser's own install prompt for the button (and keep its banner from popping up on its own).
@@ -65,12 +77,13 @@
   I.shareAlone = I.share.replace('aria-hidden="true"', 'role="img" aria-label="the Share button"');
   const b = (t, i = '') => `<b>${i}${t}</b>`;
   const ADD = `${b('Add to Home Screen', I.add)}`, WEBAPP = `Keep ${b('Open as Web App')} on, and tap ${b('Add')}.`;
-  // From Apple's and Google's help pages (checked Nov 2026: iOS 26 and 27, iPadOS 26 and 27, Chrome for iOS).
+  // From Apple's and Google's help pages, iOS 27 reviews and a real iPhone (checked Nov 2026: iOS 26 and 27, iPadOS 26
+  // and 27, Chrome for iOS, whose Share button is on the right of the address bar).
   const STEPS = {
     safari: ipad
       ? (safariV >= 26 ? [`Tap ${b('Share', I.share)} at the top of Safari, then ${b(safariV >= 27 ? 'View More' : 'More')}.`, `Tap ${ADD}.`, WEBAPP]
                        : [`Tap ${b('Share', I.share)} at the top of Safari.`, `Scroll down and tap ${ADD}.`, `Tap ${b('Add')}.`])
-      : (safariV >= 26 ? [`Tap ${safariV >= 27 ? b('Page Menu') : `${b('', I.more)} (More)`} to the right of the address bar, then ${b('Share', I.share)}. If Safari shows ${b('', I.shareAlone)} at the bottom, tap that instead.`,
+      : (safariV >= 26 ? [`${safariV >= 27 ? 'Touch and hold the address bar' : `Tap ${b('', I.more)} (More) to the right of the address bar`}, then tap ${b('Share', I.share)}. If you already see ${b('', I.shareAlone)} in Safari, tap that instead.`,
                           `Scroll down and tap ${ADD}. Tap ${b('View More')} first if you don't see it.`, WEBAPP]
                        : [`Tap ${b('Share', I.share)} at the bottom of Safari.`, `Scroll down and tap ${ADD}.`, `Tap ${b('Add')}.`]),
     chrome: [`Tap ${b('Share', I.share)} on the right of the address bar.`, `Scroll down and tap ${ADD}.`, `Tap ${b('Add')}.`],
@@ -129,12 +142,15 @@
 
   let sheet;
   btn.addEventListener('click', async () => {
+    // an event in the visit counts: which app's button, and which browser's steps or Android's own dialog (install).
+    // The kind goes in the event's name, since GoatCounter keeps only one title per name (the first one sent).
+    countTap(`Add to Home Screen: ${app} (${ask ? 'install' : `steps: ${browser}${ipad ? ', iPad' : ''}`})`, app);
     if (ask) {                                  // Android: the browser's own install dialog, which works once per offer
       const e = ask;
       ask = null;
       e.prompt();
       const { outcome } = await e.userChoice;
-      if (outcome === 'accepted') { btn.remove(); dot.remove(); }
+      if (outcome === 'accepted') { btn.remove(); dot.remove(); countTap(`Installed: ${app}`, app); }
       return;
     }
     if (!sheet) {

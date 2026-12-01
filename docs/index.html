@@ -5,12 +5,14 @@
 <!-- Hand-written page (no build step). Both sides are built from analyze_sf.py's data; see PLAN.md for what fills each part and what's still to come. -->
 <!-- Home Screen: the app name, icon and "Add to Home Screen" button (home.js) -->
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/sf-192.png">
-<link rel="apple-touch-icon" href="icons/sf-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/sf-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/sf-180.png?v=2">
 <meta name="apple-mobile-web-app-title" content="SF Streets">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2ef">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0d">
 <script src="home.js" data-app="SF Streets" defer></script>
+<!-- Visit counts: GoatCounter, no cookies; the note at the end of the page says so. It comes after home.js, which sets what it records. -->
+<script data-goatcounter="https://citina.goatcounter.com/count" defer src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -665,7 +667,7 @@
   <div class="note end">
     <p><b>Not 100% accurate.</b> Built automatically from the city's open data, which can be late or miss temporary changes like construction or event signs. Always read the posted signs. The explanations are this page's own reading of the data, and we reserve the right to explain it as we see fit.</p>
     <p><b>Not a guide to parking illegally, and not a promise of safety.</b> This page shows the city's posted rules, the tickets it has written, the crashes it has recorded and the reports its police have taken. Past tickets, crashes and reports don't predict the next one.</p>
-    <p><b>What the page loads.</b> The map images come from OpenStreetMap and the block data from this site, which GitHub hosts, one small area at a time, so both can tell roughly which part of the city you're looking at. On the driving side, the page also loads the whole city's list of street closures and temporary no-parking signs from data.sf.gov, the city's open data site; it asks for all of them at once, so that request doesn't say where you're looking. If you use your location, it moves the map and, on the walking side, sets the spot the card counts around; the exact spot isn't sent anywhere or put in the page's link. On a phone, the walking side also uses the phone's compass to point an arrow the way you're facing; that isn't sent anywhere either.</p>
+    <p><b>What the page loads.</b> The map images come from OpenStreetMap and the block data from this site, which GitHub hosts, one small area at a time, so both can tell roughly which part of the city you're looking at. On the driving side, the page also loads the whole city's list of street closures and temporary no-parking signs from data.sf.gov, the city's open data site; it asks for all of them at once, so that request doesn't say where you're looking. If you use your location, it moves the map and, on the walking side, sets the spot the card counts around; the exact spot isn't sent anywhere or put in the page's link. On a phone, the walking side also uses the phone's compass to point an arrow the way you're facing; that isn't sent anywhere either. To count visits, the page tells GoatCounter which page you opened, the site that linked here (or that you opened it from your Home Screen), your screen size and any tap on “Add to Home Screen” (on Android, also whether you then installed it). GoatCounter also sees your browser and system and, from your IP address, your country (and state, in the US). It uses no cookies, and it doesn't save your IP address with the counts, though it holds it for 8 hours after your visit to tell repeat visits apart.</p>
   </div>
 </main>
 <div id="tip" hidden></div>
